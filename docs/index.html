@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AudioBridge — музыка и голос в одном микрофоне для Windows</title>
+  <meta name="description" content="Передавайте музыку и голос в Discord и игры с раздельной громкостью для себя и друзей. Скачать AudioBridge для Windows 11 x64.">
+  <meta name="theme-color" content="#0e1118">
+  <meta property="og:title" content="AudioBridge — голос и музыка в одном микрофоне">
+  <meta property="og:description" content="Управляйте громкостью в наушниках и чате отдельно. Для Windows 11 x64.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://tort1k558.github.io/AudioBridge/mixer.png">
+  <link rel="icon" href="https://raw.githubusercontent.com/Tort1k558/AudioBridge/main/assets/avatar.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><svg aria-hidden="true" viewBox="0 0 42 28"><path d="M3 16v6m9-19v22m9-9v8m9-21v22m9-9v6M3 16Q12 11 12 4Q21 23 30 4Q30 11 39 16"/></svg>AudioBridge</a>
+    <nav><a href="#start">Установка</a><a href="https://github.com/Tort1k558/AudioBridge/blob/main/README.en.md" lang="en">English</a><a href="https://github.com/Tort1k558/AudioBridge">GitHub ↗</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="tag">Windows 11 x64 <span>·</span> 2.0 Alpha 2</p>
+        <h1>Ваш голос.<br>Ваша музыка.<br><em>Один микрофон.</em></h1>
+        <p class="lead">Включайте музыку в Discord и играх. В наушниках оставьте её тихой, а друзьям передайте громче.</p>
+        <div class="downloads">
+          <a class="primary" href="https://github.com/Tort1k558/AudioBridge/releases/download/v2.0.0-alpha.2/AudioBridge-2.0.0-alpha.2-win-x64-setup.exe">Скачать для Windows <span>↓</span></a>
+          <a class="secondary" href="https://github.com/Tort1k558/AudioBridge/releases/download/v2.0.0-alpha.2/AudioBridge-2.0.0-alpha.2-win-x64-portable.zip">Portable ZIP</a>
+        </div>
+        <p class="small">Нужен <a href="https://vb-audio.com/Cable/">VB-CABLE</a>. Драйвер устанавливается отдельно.</p>
+      </div>
+      <figure><img src="mixer.png" width="586" height="701" alt="В AudioBridge для двух плееров выбраны разные уровни громкости в чате и наушниках"></figure>
+    </section>
+    <section id="start">
+      <h2>Как передать музыку в чат</h2>
+      <ol>
+        <li><h3>Подготовьте звук</h3><p>Если <a href="https://vb-audio.com/Cable/">VB-CABLE</a> ещё нет, распакуйте ZIP драйвера, запустите установщик от имени администратора и перезагрузите ПК.</p></li>
+        <li><h3>Выберите приложение</h3><p>Установите AudioBridge или распакуйте Portable. Включите музыку и выберите плеер. Хотите говорить? Включите «Мой голос».</p></li>
+        <li><h3>Нажмите «Передавать звук»</h3><p>В игре оставьте микрофон «По умолчанию». Если чат не переключился, выберите <b>CABLE Output</b> вручную.</p></li>
+      </ol>
+      <details><summary>Что меняется в Windows?</summary><p>На время передачи AudioBridge по умолчанию меняет системный микрофон. При штатной остановке он вернёт прежний вход, если вы не изменили его сами. Для одной игры снимите галочку и выберите CABLE Output в ней. Наушники оставьте выходом Windows.</p></details>
+      <details><summary>Как проверить звук без звонка?</summary><p>Нажмите «Проверить звук». AudioBridge запишет четыре секунды микса в оперативную память и проиграет результат без отправки в чат.</p></details>
+      <details><summary>Как управлять из игры?</summary><p>Ctrl + Alt + M — начать или остановить передачу. Ctrl + Alt + V — включить или выключить свой голос.</p></details>
+    </section>
+  </main>
+  <footer><a href="https://github.com/Tort1k558/AudioBridge/releases">Релизы и SHA-256</a><a href="https://github.com/Tort1k558/AudioBridge/issues/new/choose">Обратная связь</a><a href="https://github.com/Tort1k558/AudioBridge">Исходный код ↗</a></footer>
+</body>
+</html>

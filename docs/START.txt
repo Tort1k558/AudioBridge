@@ -1,0 +1,26 @@
+AudioBridge  ·  Windows 11 x64
+https://github.com/Tort1k558/AudioBridge
+
+ПЕРВЫЙ ЗАПУСК
+1. Если VB-CABLE ещё нет, скачайте драйвер Windows с https://vb-audio.com/Cable/
+   Распакуйте архив, запустите установщик драйвера от имени администратора
+   и перезагрузите компьютер. Оставьте наушники выходом Windows.
+2. Запустите музыку и выберите приложение в AudioBridge.
+3. Для одновременного разговора включите «Мой голос» и выберите микрофон.
+4. Нажмите «Передавать звук». В игре оставьте микрофон «По умолчанию».
+   Если игра не переключилась, выберите CABLE Output в настройках чата.
+
+По умолчанию меняется системный микрофон на время передачи. Если это
+не нужно, снимите галочку и выберите CABLE Output вручную только в игре.
+Ctrl + Alt + M — передача. Ctrl + Alt + V — голос.
+
+QUICK START  ·  Russian interface
+1. Install VB-CABLE separately from https://vb-audio.com/Cable/ if needed.
+   Extract the Windows ZIP, run driver setup as administrator and reboot.
+   Keep your headphones as the Windows playback device.
+2. Play audio and select its app. Enable «Мой голос» to include your mic.
+3. Press «Передавать звук» to start. Leave the game input set to Default.
+   If necessary, select CABLE Output manually in voice chat.
+4. The checked box temporarily switches your Windows default microphone.
+   Uncheck it to use manual routing. Ctrl + Alt + M toggles transmission;
+   Ctrl + Alt + V toggles your voice. Stop before closing or updating.
