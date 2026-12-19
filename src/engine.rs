@@ -164,11 +164,28 @@ fn control_loop(
 fn audio_loop(state: &Shared, rx: mpsc::Receiver<Request>) -> Result<()> {
     wasapi::initialize_mta().ok()?;
     let mut active: Option<(u64, Plan, Mixer)> = None;
+    let mut input: Option<(u64, crate::default_input::TemporaryInput)> = None;
     loop {
+        if let Some((id, _)) = &input
+            && {
+                let s = state.lock().unwrap();
+                s.mode != Mode::Live || s.epoch != *id
+            }
+            && let Some((_, mut guard)) = input.take()
+            && let Err(e) = guard.restore()
+        {
+            fail(state, None, e);
+        }
         let req = if active.is_none() {
-            match rx.recv() {
+            let timeout = if input.is_some() {
+                Duration::from_millis(50)
+            } else {
+                Duration::from_secs(60)
+            };
+            match rx.recv_timeout(timeout) {
                 Ok(p) => Some(p),
-                Err(_) => return Ok(()),
+                Err(RecvTimeoutError::Disconnected) => return Ok(()),
+                Err(RecvTimeoutError::Timeout) => continue,
             }
         } else {
             rx.try_recv().ok()
@@ -216,6 +233,22 @@ fn audio_loop(state: &Shared, rx: mpsc::Receiver<Request>) -> Result<()> {
                 if *epoch != s.epoch || s.mode == Mode::Idle {
                     active = None;
                     continue;
+                }
+            }
+            if input.is_none() && !p.switch_to.is_empty() {
+                match crate::default_input::TemporaryInput::activate(&p.switch_to) {
+                    Ok(guard) => input = Some((*epoch, guard)),
+                    Err(e) => {
+                        fail(
+                            state,
+                            Some(*epoch),
+                            anyhow::anyhow!(
+                                "Выберите CABLE Output в игре и отключите автопереключение. {e}"
+                            ),
+                        );
+                        active = None;
+                        continue;
+                    }
                 }
             }
             match m.tick(p) {

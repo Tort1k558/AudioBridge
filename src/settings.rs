@@ -17,11 +17,6 @@ pub struct Track {
     pub local: u8,
     pub send: u8,
 }
-impl Track {
-    pub fn name(&self) -> &str {
-        name(&self.path)
-    }
-}
 pub fn name(path: &str) -> &str {
     Path::new(path)
         .file_stem()
@@ -32,15 +27,21 @@ pub fn name(path: &str) -> &str {
 pub struct Settings {
     pub mic: String,
     pub voice: bool,
+    #[serde(default = "auto_input")]
+    pub auto_input: bool,
     pub level: u8,
     pub duck: bool,
     pub tracks: Vec<Track>,
+}
+fn auto_input() -> bool {
+    true
 }
 impl Default for Settings {
     fn default() -> Self {
         Self {
             mic: String::new(),
             voice: false,
+            auto_input: true,
             level: 85,
             duck: false,
             tracks: vec![],

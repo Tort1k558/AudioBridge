@@ -16,6 +16,10 @@ pub struct Catalog {
     pub mics: Vec<(String, String)>,
     pub apps: BTreeMap<String, u8>,
     pub cable: String,
+    pub input: String,
+    pub default_input: bool,
+    pub active: HashSet<String>,
+    pub windows: HashSet<String>,
     pub output: String,
     pub warning: String,
 }
@@ -25,6 +29,7 @@ pub struct Plan {
     pub mic: String,
     pub level: u8,
     pub duck: bool,
+    pub switch_to: String,
     pub sources: BTreeMap<u32, (u8, u8)>,
 }
 struct Session {
@@ -89,6 +94,35 @@ fn parents() -> Result<HashMap<u32, u32>> {
     }
     Ok(map)
 }
+fn visible_apps() -> HashSet<String> {
+    use windows::Win32::{
+        Foundation::{HWND, LPARAM},
+        UI::WindowsAndMessaging::*,
+    };
+    unsafe extern "system" fn visit(hwnd: HWND, data: LPARAM) -> windows::core::BOOL {
+        unsafe {
+            if IsWindowVisible(hwnd).as_bool()
+                && GetWindowTextLengthW(hwnd) > 0
+                && GetWindow(hwnd, GW_OWNER).is_err()
+            {
+                let mut pid = 0;
+                GetWindowThreadProcessId(hwnd, Some(&mut pid));
+                if pid != std::process::id()
+                    && let Some(path) = image(pid)
+                {
+                    // EnumWindows calls this synchronously with the set owned by visible_apps.
+                    (*(data.0 as *mut HashSet<String>)).insert(path);
+                }
+            }
+        }
+        true.into()
+    }
+    let mut paths = HashSet::new();
+    unsafe {
+        let _ = EnumWindows(Some(visit), LPARAM(std::ptr::addr_of_mut!(paths) as isize));
+    }
+    paths
+}
 fn is_cable(name: &str, side: &str) -> bool {
     name.contains(side) && name.contains("VB-Audio Virtual Cable")
 }
@@ -96,12 +130,13 @@ impl Controller {
     pub fn scan(&mut self) -> Result<Catalog> {
         let mut c = Catalog::default();
         let devices = DeviceEnumerator::new()?;
-        let mut found = false;
+        c.windows = visible_apps();
         for device in &devices.get_device_collection(Direction::Capture)? {
             let d = device?;
             let name = d.get_friendlyname()?;
             if is_cable(&name, "CABLE Output") {
-                found = true;
+                c.input = d.get_id()?;
+                c.default_input = crate::default_input::is_default(&c.input);
             } else {
                 c.mics.push((d.get_id()?, name));
             }
@@ -133,8 +168,13 @@ impl Controller {
                         continue;
                     }
                     if cable {
-                        if state == AudioSessionStateActive {
-                            c.warning="Другой звук идёт прямо в CABLE Input. Верните приложению выход по умолчанию.".into();
+                        if state == AudioSessionStateActive && c.cable != default {
+                            let app = image(pid)
+                                .map(|p| crate::settings::name(&p).to_owned())
+                                .unwrap_or_else(|| "Приложение".into());
+                            c.warning = format!(
+                                "{app}: в микшере Windows выберите выход «По умолчанию» вместо CABLE Input."
+                            );
                         }
                         continue;
                     }
@@ -151,6 +191,9 @@ impl Controller {
                     }
                     let volume = s.cast::<ISimpleAudioVolume>()?;
                     let local = (volume.GetMasterVolume()? * 100.).round() as u8;
+                    if state == AudioSessionStateActive {
+                        c.active.insert(path.clone());
+                    }
                     c.apps.insert(path.clone(), local);
                     let raw = control.GetSessionInstanceIdentifier()?;
                     let id = raw.to_string();
@@ -164,7 +207,7 @@ impl Controller {
                 }
             }
         }
-        if !found || c.cable.is_empty() {
+        if c.input.is_empty() || c.cable.is_empty() {
             c.warning = "Нужны активные CABLE Input и CABLE Output".into();
         }
         c.output = default;
@@ -177,6 +220,11 @@ impl Controller {
                 c.cable.clone()
             } else {
                 c.output.clone()
+            },
+            switch_to: if running && cfg.auto_input {
+                c.input.clone()
+            } else {
+                String::new()
             },
             level: cfg.level,
             duck: cfg.duck,

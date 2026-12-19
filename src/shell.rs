@@ -1,4 +1,13 @@
 use egui::Context;
+
+// Drive background frames from WM_TIMER, not the backend's immediate redraw on delayed requests.
+fn redraw() {
+    unsafe {
+        if let Ok(hwnd) = FindWindowW(None, w!("AudioBridge 2")) {
+            let _ = PostMessageW(Some(hwnd), WM_PAINT, WPARAM(0), LPARAM(0));
+        }
+    }
+}
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -8,7 +17,7 @@ use std::sync::mpsc::{self, Receiver};
 use windows::{
     Win32::{
         Foundation::*,
-        System::Threading::CreateMutexW,
+        System::{LibraryLoader::GetModuleHandleW, Threading::CreateMutexW},
         UI::{Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*},
     },
     core::w,
@@ -54,6 +63,13 @@ impl Shell {
     }
     pub fn start(ctx: Context) -> Self {
         let (tx, rx) = mpsc::channel();
+        let pending = Arc::new(AtomicBool::new(false));
+        let wake = pending.clone();
+        ctx.set_request_repaint_callback(move |info| {
+            if info.delay.is_zero() {
+                wake.store(true, Ordering::Relaxed);
+            }
+        });
         let (ready, id) = mpsc::channel();
         let active = Arc::new(AtomicBool::new(false));
         let fast = active.clone();
@@ -82,7 +98,15 @@ impl Shell {
                 uID: 1,
                 uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP,
                 uCallbackMessage: WM_APP + 1,
-                hIcon: LoadIconW(None, IDI_APPLICATION).unwrap_or_default(),
+                hIcon: GetModuleHandleW(None)
+                    .and_then(|module| {
+                        LoadIconW(
+                            Some(module.into()),
+                            // MAKEINTRESOURCEW(1): first icon group in the executable.
+                            windows::core::PCWSTR(std::ptr::without_provenance(1)),
+                        )
+                    })
+                    .unwrap_or_default(),
                 ..Default::default()
             };
             for (c, v) in icon
@@ -98,7 +122,7 @@ impl Shell {
                 } else {
                     Action::NoTray
                 });
-                ctx.request_repaint();
+                redraw();
             };
             add();
             let restart = RegisterWindowMessageW(w!("TaskbarCreated"));
@@ -120,10 +144,12 @@ impl Shell {
             while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
                 if msg.message == WM_TIMER {
                     ticks = (ticks + 1) % 15;
-                    if (ticks == 0 || fast.load(Ordering::Relaxed))
+                    if (pending.swap(false, Ordering::Relaxed)
+                        || ticks == 0
+                        || fast.load(Ordering::Relaxed))
                         && !HIDDEN.load(Ordering::Relaxed)
                     {
-                        ctx.request_repaint();
+                        redraw();
                     }
                 } else if msg.message == WM_HOTKEY {
                     let _ = tx.send(if msg.wParam.0 == 1 {
@@ -131,10 +157,10 @@ impl Shell {
                     } else {
                         Action::Mic
                     });
-                    ctx.request_repaint();
+                    redraw();
                 } else if msg.message == WM_APP + 1 && msg.lParam.0 as u32 == WM_LBUTTONUP {
                     show(true);
-                    ctx.request_repaint();
+                    redraw();
                 } else if msg.message == restart {
                     add();
                 } else {
